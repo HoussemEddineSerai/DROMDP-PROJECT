@@ -1,0 +1,7 @@
+instance,n,m,isolated,cpp_best_of,cpp_avg_of,ref_best_of,ref_avg_of,diff_best,cpp_avg_time_s,all_feasible
+bcspwr01.mtx,39,46,0,36,36.0500,36,36.0000,0,0.0070,true
+bcspwr02.mtx,49,59,0,42,42.0000,42,42.0000,0,0.0078,true
+bcspwr03.mtx,118,179,0,91,91.0000,91,91.1000,0,0.0651,true
+ash85.mtx,85,219,0,45,45.2000,44,45.1000,1,0.0745,true
+bcsstk01.mtx,48,176,0,18,18.6500,18,18.0000,0,0.0540,true
+can_144.mtx,144,576,0,36,36.0000,36,36.0000,0,0.0836,true
