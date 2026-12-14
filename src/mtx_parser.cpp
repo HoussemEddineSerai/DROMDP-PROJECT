@@ -85,4 +85,46 @@ Graph parse_mtx(const std::string& filepath) {
     return Graph(n, edges);
 }
 
+void save_clean_graph_txt(const Graph& g, const std::string& out_filepath) {
+    std::ofstream out(out_filepath);
+    if (!out.is_open()) {
+        throw std::runtime_error("Cannot open output TXT file: " + out_filepath);
+    }
+
+    out << g.num_vertices() << ' ' << g.num_edges() << '\n';
+    for (int u = 0; u < g.num_vertices(); ++u) {
+        for (int v : g.neighbors(u)) {
+            if (u < v) {
+                out << u << ' ' << v << '\n';
+            }
+        }
+    }
+}
+
+Graph load_clean_graph_txt(const std::string& txt_filepath) {
+    std::ifstream in(txt_filepath);
+    if (!in.is_open()) {
+        throw std::runtime_error("Cannot open clean TXT file: " + txt_filepath);
+    }
+
+    int n = 0;
+    int m = 0;
+    if (!(in >> n >> m) || n < 0 || m < 0) {
+        throw std::runtime_error("Malformed clean TXT header in: " + txt_filepath);
+    }
+
+    std::vector<std::pair<int, int>> edges;
+    edges.reserve(static_cast<std::size_t>(m));
+    for (int i = 0; i < m; ++i) {
+        int u = 0;
+        int v = 0;
+        if (!(in >> u >> v)) {
+            throw std::runtime_error("Unexpected EOF or malformed edge in clean TXT: " + txt_filepath);
+        }
+        edges.emplace_back(u, v);
+    }
+
+    return Graph(n, edges);
+}
+
 }  // namespace dromdp

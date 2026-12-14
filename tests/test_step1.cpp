@@ -71,6 +71,29 @@ void test_bcspwr01_smoke(const std::string& mtx_path) {
     check(!dromdp::is_feasible(g, all_zero), "bcspwr01.mtx all-0 labeling is infeasible");
 }
 
+void test_clean_txt_roundtrip(const std::string& mtx_path) {
+    const dromdp::Graph g_orig = dromdp::parse_mtx(mtx_path);
+    const std::string tmp_txt = "/tmp/dromdp_bcspwr01_clean_roundtrip.txt";
+    dromdp::save_clean_graph_txt(g_orig, tmp_txt);
+    const dromdp::Graph g_loaded = dromdp::load_clean_graph_txt(tmp_txt);
+
+    check(g_orig.num_vertices() == g_loaded.num_vertices(),
+          "Round-trip clean .txt preserves vertex count n");
+    check(g_orig.num_edges() == g_loaded.num_edges(),
+          "Round-trip clean .txt preserves edge count m");
+
+    bool adj_equal = (g_orig.num_vertices() == g_loaded.num_vertices());
+    if (adj_equal) {
+        for (int u = 0; u < g_orig.num_vertices(); ++u) {
+            if (g_orig.neighbors(u) != g_loaded.neighbors(u)) {
+                adj_equal = false;
+                break;
+            }
+        }
+    }
+    check(adj_equal, "Round-trip clean .txt preserves exact adjacency lists");
+}
+
 }  // namespace
 
 int main(int argc, char* argv[]) {
@@ -80,6 +103,7 @@ int main(int argc, char* argv[]) {
     const std::string mtx_path =
         (argc >= 2) ? argv[1] : "../DROMDP/code/instances/HB/bcspwr01.mtx";
     test_bcspwr01_smoke(mtx_path);
+    test_clean_txt_roundtrip(mtx_path);
 
     if (g_failures > 0) {
         std::cerr << "\nTotal failures: " << g_failures << "\n";

@@ -1,7 +1,8 @@
 # DROMDP Iterated Local Search (C++17)
 
 **Repository:** <https://github.com/HoussemEddineSerai/DROMDP-PROJECT>  
-**Authors:** Houssem Eddine Serai & Amrane Khaled Amar
+**Authors:** Houssem Eddine Serai & Amrane Khaled Amar  
+**Supervisor:** Prof. Salim Bouamama (Université Ferhat Abbas Sétif 1)
 
 A clean, modular **C++17** implementation of the Iterated Local Search (ILS) metaheuristic for the **Double Roman Domination Problem (DROMDP)**, based on the reference paper and repository:
 - **Reference Paper:** Alejandra Casado, Jesús Sánchez-Oro, and Oscar Cordón, *"Double Roman Domination Problem: An iterated local search approach"*, *Engineering Applications of Artificial Intelligence*, Vol. 176, 2026, 114775.
@@ -9,9 +10,9 @@ A clean, modular **C++17** implementation of the Iterated Local Search (ILS) met
 
 ---
 
-## 1. Problem Definition (DROMDP)
+## 1. Mathematical Formulation (DROMDP)
 
-Given an undirected graph $G = (V, E)$, find a Double Roman Dominating Function $f: V \to \{0, 1, 2, 3\}$ minimizing the total weight:
+Given an undirected simple graph $G = (V, E)$, find a Double Roman Dominating Function $f: V \to \{0, 1, 2, 3\}$ minimizing the total weight:
 $$\min \sum_{v \in V} f(v)$$
 
 subject to per-vertex feasibility for every $v \in V$:
@@ -27,43 +28,51 @@ subject to per-vertex feasibility for every $v \in V$:
 DROMDP_ILS_Project/
 ├── .gitignore
 ├── CMakeLists.txt              # C++17 Release/O2 build + CTest targets
+├── data/clean_txt/             # Clean compressed 0-based .txt graphs (bcspwr01..03, ash85, bcsstk01, can_144)
 ├── include/dromdp/
 │   ├── graph.hpp               # Undirected graph & precomputed degree buckets
-│   ├── mtx_parser.hpp          # Matrix Market (.mtx) coordinate pattern symmetric parser
+│   ├── mtx_parser.hpp          # .mtx parser + save_clean_graph_txt / load_clean_graph_txt
 │   ├── solution.hpp            # Objective, feasibility checks, and greedy vertex reducers
 │   ├── constructive.hpp        # Greedy Destructive (Gd)
 │   ├── local_search.hpp        # First-improvement Local Search 2 (LS2)
 │   └── ils.hpp                 # Perturbation (P2), clean(), and multi-run ILS
 ├── src/                        # C++17 implementations & CLI (main.cpp)
 ├── tests/
-│   ├── test_step1.cpp          # 4-node Figs. 1-2, isolated vertices, deduplication, bcspwr01
+│   ├── test_step1.cpp          # 4-node K_{1,3}, isolated/dedup, bcspwr01.mtx, clean .txt round-trip
 │   └── test_step2.cpp          # Gd, LS2, P2, clean(), and 10-run ILS on bcspwr01
 ├── scripts/
 │   ├── demo.sh                 # One-command Release build + CTest + live demo
-│   └── benchmark_hb.py         # Automated HB benchmark vs. experiments.xlsx
-├── results/
-│   ├── hb_comparison.csv       # Exported CSV benchmark comparison
-│   └── hb_summary.md           # Exported Markdown benchmark summary
-├── docs/
-│   ├── PRESENTATION_GUIDE.md   # Bilingual (EN/AR) oral defense guide (Houssem & Khaled)
-│   └── TECHNICAL_REPORT.md     # Bilingual (EN/AR) full technical report
-└── README.md
+│   ├── benchmark_hb.py         # Automated HB benchmark vs. experiments.xlsx
+│   ├── generate_report_pdf.py  # Google Docs-style summary PDF generator
+│   └── generate_walkthrough_pdf.py # Detailed code & architecture walkthrough PDF generator
+├── results/                    # Exported hb_comparison.csv & hb_summary.md
+└── docs/                       # PRESENTATION_GUIDE.md, TECHNICAL_REPORT.md, and PDFs
 ```
 
 ---
 
-## 3. C++17 Architecture & Key Optimizations
+## 3. Graph Parsing, Clean `.txt` Format & Algorithmic Pipeline
 
-- **Precomputed Degree Buckets:** `Graph` precomputes `degrees_ascending()`, `degrees_descending()`, and `degree_buckets_` at load time, avoiding repeated sorting during `Gd`, `LS2`, and `clean()`.
-- **Local-Sum Evaluation in `LS2` ($O(\deg(v))$):** Since `LS2` only modifies $v$ and its neighbors $N(v)$, improvement is checked via:
-  $$f'(v) + \sum_{u \in N(v)} f'(u) < f(v) + \sum_{u \in N(v)} f(u)$$
-  instead of recomputing the full $O(n)$ objective on every candidate move.
-- **Neighbor-Only Rollback:** Rejected moves in `LS2` restore only $v$ and $N(v)$ in $O(\deg(v))$ rather than copying the entire $n$-element solution vector.
-- **Feasibility-Preserving Perturbation (`P2`):** Perturbs $\lceil \beta \cdot n \rceil$ ($\beta = 0.1251$) vertices strictly upward into $\{f(v) + 1 \dots 3\}$, preserving feasibility by construction before `LS2` + `clean()` re-optimize.
+### `mtx_parser` & Clean Compressed `.txt` Format
+- **`parse_mtx(filepath)`:** Reads Matrix Market `coordinate pattern symmetric` `.mtx` files, skips `%` comments, converts **1-based** indices to **0-based**, ignores self-loops (`u == v`), and deduplicates undirected edges.
+- **`save_clean_graph_txt(g, out_filepath)` & `load_clean_graph_txt(txt_filepath)`:** Serializes and loads a minimal, comment-free, 0-based simple undirected graph:
+  - Line 1: `n m`
+  - Next `m` lines: `u v` (sorted ascending with `u < v`, single space separator, no duplicates, no self-loops).
+- `dromdp_cli` automatically detects `.txt` vs. `.mtx` inputs by file extension.
+
+### Greedy Destructive (`Gd`) Walkthrough
+1. `initialize_labels(g, 3)` sets isolated vertices ($\deg = 0$) to `2` and all other vertices to `3`.
+2. Traverses `g.degrees_ascending()` (shuffling vertices within each degree bucket).
+3. Calls `select_best_value(g, labels, v)`, which tests `0, 1, 2, 3` in order and keeps the smallest label preserving feasibility for `v` and all $u \in N(v)$.
+
+### ILS Pipeline & C++17 Optimizations
+- **`LS2` (`local_search_2`):** First-improvement search in **descending** degree order using $O(\deg(v))$ local-sum evaluation ($f'(v) + \sum_{u \in N(v)} f'(u) < f(v) + \sum_{u \in N(v)} f(u)$) and neighbor-only rollback (`saved_neighbors`).
+- **`P2` (`perturb_p2`, $\beta = 0.1251$):** Increases $\lceil \beta \cdot n \rceil$ random non-isolated vertices strictly into `{cur + 1 .. 3}`, preserving feasibility by construction.
+- **`clean_solution` & Stopping ($\delta = 80$):** Runs `clean_solution` after `LS2` in each iteration and stops after `80` consecutive non-improving iterations.
 
 ---
 
-## 4. Build, Test, and Benchmark Usage
+## 4. Build, Test, and CLI Usage
 
 ### Build in Release Mode & Run Unit Tests
 ```bash
@@ -72,26 +81,20 @@ cmake --build build -j
 ctest --test-dir build --output-on-failure
 ```
 
-### Benchmark Instances Location
-The `.mtx` instances (Harwell-Boeing `HB` and `BigInstances`) and `experiments.xlsx` are expected from the cloned reference repository at `../DROMDP/code/instances/HB` (e.g., `~/Desktop/DEOMDP_ARTICLE/DROMDP/code/instances/HB`).
+### Run CLI on `.mtx` or Clean `.txt` (with `--show-greedy` & `--export-txt`)
+```bash
+# Run on .mtx, inspect Gd -> LS2 -> ILS progression, and export clean .txt
+./build/dromdp_cli ../DROMDP/code/instances/HB/bcspwr01.mtx --runs 20 --show-greedy --export-txt data/clean_txt/bcspwr01.txt
 
-### Run One-Command Live Demo
+# Run directly on clean .txt
+./build/dromdp_cli data/clean_txt/bcspwr01.txt --runs 20 --show-greedy
+```
+
+### Run Live Demo & Automated HB Benchmark
 ```bash
 ./scripts/demo.sh
-```
-
-### Run CLI on Any `.mtx` Instance
-```bash
-./build/dromdp_cli ../DROMDP/code/instances/HB/bcspwr01.mtx --runs 20 --beta 0.1251 --delta 80 --seed 2304
-```
-
-### Run Automated HB Benchmark vs. `experiments.xlsx`
-```bash
-# Quick representative suite (6 instances, 20 runs each)
 python3 scripts/benchmark_hb.py --quick --runs 20
-
-# Full Harwell-Boeing suite (all 117 instances)
-python3 scripts/benchmark_hb.py --full --runs 20
+python3 scripts/benchmark_hb.py --full --runs 1
 ```
 
 ---
