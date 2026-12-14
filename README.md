@@ -33,7 +33,7 @@ DROMDP_ILS_Project/
 │   ├── graph.hpp               # Undirected graph & precomputed degree buckets
 │   ├── mtx_parser.hpp          # .mtx parser + save_clean_graph_txt / load_clean_graph_txt
 │   ├── solution.hpp            # Objective, feasibility checks, and greedy vertex reducers
-│   ├── constructive.hpp        # Greedy Destructive (Gd)
+│   ├── constructive.hpp        # Greedy Destructive (greedy-destructive / greedy_destructive, denoted Gd)
 │   ├── local_search.hpp        # First-improvement Local Search 2 (LS2)
 │   └── ils.hpp                 # Perturbation (P2), clean(), and multi-run ILS
 ├── src/                        # C++17 implementations & CLI (main.cpp)
@@ -60,7 +60,7 @@ DROMDP_ILS_Project/
   - Next `m` lines: `u v` (sorted ascending with `u < v`, single space separator, no duplicates, no self-loops).
 - `dromdp_cli` automatically detects `.txt` vs. `.mtx` inputs by file extension.
 
-### Greedy Destructive (`Gd`) Walkthrough
+### Greedy Destructive (`greedy-destructive` / `greedy_destructive`, denoted `Gd`) Walkthrough
 1. `initialize_labels(g, 3)` sets isolated vertices ($\deg = 0$) to `2` and all other vertices to `3`.
 2. Traverses `g.degrees_ascending()` (shuffling vertices within each degree bucket).
 3. Calls `select_best_value(g, labels, v)`, which tests `0, 1, 2, 3` in order and keeps the smallest label preserving feasibility for `v` and all $u \in N(v)$.

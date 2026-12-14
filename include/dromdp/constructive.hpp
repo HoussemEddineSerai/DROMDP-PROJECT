@@ -8,7 +8,8 @@
 namespace dromdp {
 
 /**
- * @brief Greedy Destructive (Gd) constructive heuristic.
+ * @brief Greedy Destructive (greedy-destructive / greedy_destructive, denoted Gd)
+ *        constructive heuristic.
  *
  * Initializes isolated vertices to 2 and all other vertices to initial_value (3),
  * then traverses vertices in ascending order of degree (shuffled per degree)

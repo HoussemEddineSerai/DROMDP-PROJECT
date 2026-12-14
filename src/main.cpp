@@ -19,7 +19,12 @@ namespace {
 void print_usage(const char* prog) {
     std::cerr << "Usage: " << prog
               << " <instance.mtx|instance.txt> [--runs 1|10|20] [--beta 0.1251] [--delta 80]"
-              << " [--seed 2304] [--show-greedy] [--export-txt <output.txt>]\n";
+              << " [--seed 2304] [--show-greedy] [--export-txt <output.txt>] [--help]\n"
+              << "Options:\n"
+              << "  --show-greedy        Print Greedy Destructive (greedy-destructive / greedy_destructive, Gd)\n"
+              << "                       objective, LS2 delta, and overall ILS improvement.\n"
+              << "  --export-txt <path>  Export cleaned 0-based simple graph to <path>.\n"
+              << "  --help, -h           Show this help message.\n";
 }
 
 bool has_txt_extension(const std::string& path) {
@@ -39,6 +44,11 @@ int main(int argc, char* argv[]) {
     if (argc < 2) {
         print_usage(argv[0]);
         return 1;
+    }
+
+    if (std::string(argv[1]) == "--help" || std::string(argv[1]) == "-h") {
+        print_usage(argv[0]);
+        return 0;
     }
 
     std::string filepath = argv[1];
@@ -62,6 +72,9 @@ int main(int argc, char* argv[]) {
             show_greedy = true;
         } else if (arg == "--export-txt" && i + 1 < argc) {
             export_txt_path = argv[++i];
+        } else if (arg == "--help" || arg == "-h") {
+            print_usage(argv[0]);
+            return 0;
         } else {
             print_usage(argv[0]);
             return 1;
